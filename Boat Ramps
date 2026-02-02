@@ -1,0 +1,1517 @@
+ (cd "$(git rev-parse --show-toplevel)" && git apply --3way <<'EOF' 
+diff --git a/app/[state]/[city]/[category]/page.tsx b/app/[state]/[city]/[category]/page.tsx
+deleted file mode 100644
+index 72a2af4862cf84283937ac7411f8c036dde8bba9..0000000000000000000000000000000000000000
+--- a/app/[state]/[city]/[category]/page.tsx
++++ /dev/null
+@@ -1,152 +0,0 @@
+-import { notFound } from 'next/navigation';
+-import type { Metadata } from 'next';
+-import CategoryLinks from '@/components/CategoryLinks';
+-import FAQ from '@/components/FAQ';
+-import LocationCard from '@/components/LocationCard';
+-import MapPlaceholder from '@/components/MapPlaceholder';
+-import {
+-  categoryDescriptions,
+-  categoryTitles,
+-  sampleLocations,
+-  type CategoryKey
+-} from '@/lib/location-data';
+-import { toTitleCase } from '@/lib/format';
+-
+-const faqItems = (city: string, category: string) => [
+-  {
+-    question: `What is the best time to visit ${city} ${category}?`,
+-    answer:
+-      'Early mornings and late afternoons are usually cooler and less crowded, making them ideal for families.'
+-  },
+-  {
+-    question: 'Are these locations stroller-friendly?',
+-    answer:
+-      'Most spots listed are family-focused with paved paths or smooth walking areas, but check amenities before you go.'
+-  },
+-  {
+-    question: 'Is parking available nearby?',
+-    answer:
+-      'Yes, every location listed has on-site or nearby public parking, but weekend events can fill lots quickly.'
+-  },
+-  {
+-    question: 'Do I need to bring my own snacks and water?',
+-    answer:
+-      'We recommend packing water and snacks, especially for trail outings or longer park days.'
+-  },
+-  {
+-    question: 'Are pets allowed?',
+-    answer:
+-      'Many parks and trails are pet-friendly on leash. Dog parks are off-leash but always follow posted rules.'
+-  }
+-];
+-
+-const getCategory = (category: string): CategoryKey | null => {
+-  if (['parks', 'playgrounds', 'dog-parks', 'trails'].includes(category)) {
+-    return category as CategoryKey;
+-  }
+-  return null;
+-};
+-
+-export async function generateMetadata({
+-  params
+-}: {
+-  params: { state: string; city: string; category: string };
+-}): Promise<Metadata> {
+-  const category = getCategory(params.category);
+-  if (!category) {
+-    return {};
+-  }
+-  const city = toTitleCase(params.city);
+-  const state = params.state.toUpperCase();
+-  const title = `${city}, ${state} ${categoryTitles[category]} | Family Outdoor Guide`;
+-  const description =
+-    `${city}, ${state} ${categoryTitles[category]} guide with kid-friendly amenities, map preview, and local tips for outdoor planning.`;
+-
+-  return {
+-    title,
+-    description,
+-    openGraph: {
+-      title,
+-      description,
+-      type: 'article'
+-    }
+-  };
+-}
+-
+-export default function CategoryPage({
+-  params
+-}: {
+-  params: { state: string; city: string; category: string };
+-}) {
+-  const category = getCategory(params.category);
+-  if (!category) {
+-    notFound();
+-  }
+-
+-  const city = toTitleCase(params.city);
+-  const state = params.state.toUpperCase();
+-  const locations = sampleLocations[category];
+-  const intro = categoryDescriptions[category];
+-  const faqs = faqItems(city, categoryTitles[category].toLowerCase());
+-
+-  const jsonLd = {
+-    '@context': 'https://schema.org',
+-    '@type': 'ItemList',
+-    name: `${city}, ${state} ${categoryTitles[category]}`,
+-    itemListElement: locations.map((location, index) => ({
+-      '@type': 'ListItem',
+-      position: index + 1,
+-      name: location.name,
+-      description: location.description,
+-      address: location.address
+-    }))
+-  };
+-
+-  const faqLd = {
+-    '@context': 'https://schema.org',
+-    '@type': 'FAQPage',
+-    mainEntity: faqs.map((item) => ({
+-      '@type': 'Question',
+-      name: item.question,
+-      acceptedAnswer: {
+-        '@type': 'Answer',
+-        text: item.answer
+-      }
+-    }))
+-  };
+-
+-  return (
+-    <div className="space-y-10">
+-      <section className="section-card p-8">
+-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+-          {state} · {city}
+-        </p>
+-        <h1 className="mt-2 text-3xl font-semibold text-brand-forest">
+-          {city} {categoryTitles[category]}
+-        </h1>
+-        <p className="mt-4 max-w-3xl text-base text-slate-700">{intro}</p>
+-      </section>
+-
+-      <section className="space-y-6">
+-        <div className="flex items-center justify-between">
+-          <h2 className="text-2xl font-semibold text-brand-forest">Featured locations</h2>
+-          <span className="text-sm text-slate-500">{locations.length} curated spots</span>
+-        </div>
+-        <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+-          {locations.map((location) => (
+-            <LocationCard key={location.name} item={location} />
+-          ))}
+-        </div>
+-      </section>
+-
+-      <MapPlaceholder />
+-
+-      <FAQ items={faqs} />
+-
+-      <CategoryLinks city={params.city} state={params.state} activeCategory={category} />
+-
+-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqLd) }} />
+-    </div>
+-  );
+-}
+diff --git a/app/globals.css b/app/globals.css
+index 1f426c2124ad8b672afcf037977a2a7715a7baec..3d1a3b7b426ca4e098fd9a023f585ac29aaaa007 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -1,19 +1,19 @@
+ @tailwind base;
+ @tailwind components;
+ @tailwind utilities;
+ 
+ :root {
+   color-scheme: light;
+ }
+ 
+ body {
+-  @apply bg-brand-sand text-slate-900;
++  @apply bg-gradient-to-b from-brand-sky via-white to-brand-sand text-slate-900;
+ }
+ 
+ .container-page {
+   @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+ }
+ 
+ .section-card {
+-  @apply rounded-2xl bg-white shadow-sm ring-1 ring-slate-200;
++  @apply rounded-2xl bg-white/95 shadow-sm ring-1 ring-slate-200;
+ }
+diff --git a/app/layout.tsx b/app/layout.tsx
+index 4d04b234779d2e24bda639c18e7ec5ff777c6007..b11ed6a27537070ed85c47554f2d602813addcfa 100644
+--- a/app/layout.tsx
++++ b/app/layout.tsx
+@@ -1,29 +1,28 @@
+ import './globals.css';
+ import type { Metadata } from 'next';
+ import Header from '@/components/Header';
+ import Footer from '@/components/Footer';
+ 
+ export const metadata: Metadata = {
+-  title: 'Coastal Family Outdoors | Southeast Parks, Playgrounds & Trails',
++  title: 'Savannah Boat Ramps | Local Launch Guide',
+   description:
+-    'Find family-friendly parks, playgrounds, dog parks, and trails across Savannah and other Southeast cities.',
+-  metadataBase: new URL('https://example.com'),
++    'Search Savannah-area boat ramps by county and amenities. Find addresses, launch notes, and official links.',
++  metadataBase: new URL('https://savannahboatramp.com'),
+   openGraph: {
+-    title: 'Coastal Family Outdoors',
+-    description:
+-      'Plan outdoor adventures with curated parks, playgrounds, dog parks, and trails in the Southeast.',
++    title: 'Savannah Boat Ramps',
++    description: 'Find launch sites, amenities, and official listings across the Savannah area.',
+     type: 'website'
+   }
+ };
+ 
+ export default function RootLayout({ children }: { children: React.ReactNode }) {
+   return (
+     <html lang="en">
+-      <body className="min-h-screen bg-brand-sand">
++      <body className="min-h-screen">
+         <Header />
+         <main className="container-page py-10">{children}</main>
+         <Footer />
+       </body>
+     </html>
+   );
+ }
+diff --git a/app/not-found.tsx b/app/not-found.tsx
+index 4919c256b9c5747c110d7c3ddb98c4f82d178873..68480f4fe4941be827cd0b9723fcdd4e2f874b82 100644
+--- a/app/not-found.tsx
++++ b/app/not-found.tsx
+@@ -1,15 +1,20 @@
+ import Link from 'next/link';
+ 
+ export default function NotFound() {
+   return (
+     <div className="section-card mx-auto max-w-xl p-8 text-center">
+-      <h1 className="text-2xl font-semibold text-brand-forest">Page not found</h1>
++      <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">404</p>
++      <h1 className="mt-2 text-2xl font-semibold text-brand-forest">Ramp not found</h1>
+       <p className="mt-3 text-sm text-slate-600">
+-        The guide you are looking for is not available yet. Try starting from the homepage.
++        We couldn&apos;t find that launch. Head back to the directory to keep exploring Savannah-area
++        ramps.
+       </p>
+-      <Link href="/" className="mt-6 inline-block rounded-full bg-brand-forest px-5 py-2 text-sm text-white">
+-        Back to home
++      <Link
++        href="/#ramps"
++        className="mt-6 inline-flex rounded-full bg-brand-forest px-5 py-2 text-xs font-semibold uppercase tracking-wide text-white"
++      >
++        Back to ramp list
+       </Link>
+     </div>
+   );
+ }
+diff --git a/app/page.tsx b/app/page.tsx
+index ec102a0059c0482c494ceef2608112a82caf43f7..8a6a3f7a826a77f092215ce12e785762aad00e4f 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,61 +1,90 @@
+-import Link from 'next/link';
+-import { categoryOrder, categoryTitles, footerCities } from '@/lib/location-data';
+-import { toSlug } from '@/lib/format';
++import RampDirectory from '@/components/RampDirectory';
++import { ramps } from '@/lib/ramps-data';
+ 
+ export default function HomePage() {
+-  const city = { city: 'Savannah', state: 'GA' };
+   const jsonLd = {
+     '@context': 'https://schema.org',
+     '@type': 'WebSite',
+-    name: 'Coastal Family Outdoors',
+-    url: 'https://example.com',
++    name: 'Savannah Boat Ramps',
++    url: 'https://savannahboatramp.com',
+     description:
+-      'Directory of family-friendly parks, playgrounds, dog parks, and trails across Savannah and Southeast cities.'
++      'Search Savannah-area boat ramps by county and amenities with maps, launch notes, and official listings.'
+   };
+ 
+   return (
+-    <div className="space-y-10">
+-      <section className="section-card p-8">
+-        <h1 className="text-3xl font-semibold text-brand-forest">Outdoor family guides for Savannah and the Southeast</h1>
+-        <p className="mt-3 text-base text-slate-700">
+-          Coastal Family Outdoors curates parks, playgrounds, dog parks, and trails that families love.
+-          Start with Savannah, Georgia, then branch out to nearby Southeast cities for easy weekend plans.
+-        </p>
+-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+-          {categoryOrder.map((category) => (
+-            <Link
+-              key={category}
+-              href={`/${city.state.toLowerCase()}/${city.city.toLowerCase()}/${category}`}
+-              className="rounded-xl border border-slate-200 bg-white p-5 text-sm font-semibold text-brand-forest transition hover:border-brand-forest"
+-            >
+-              Savannah {categoryTitles[category]}
+-            </Link>
+-          ))}
++    <div className="space-y-12">
++      <section className="section-card overflow-hidden">
++        <div className="grid gap-8 p-8 md:grid-cols-[1.1fr_0.9fr] md:items-center">
++          <div>
++            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-brand-clay">
++              Savannah, Georgia
++            </p>
++            <h1 className="mt-3 text-3xl font-semibold text-brand-forest md:text-4xl">
++              Your local guide to Savannah boat ramps
++            </h1>
++            <p className="mt-4 text-base text-slate-700">
++              Launch faster with quick filters, tide-friendly notes, and official resources. Built for
++              locals and visitors who want to be on the river before the sun is up.
++            </p>
++            <div className="mt-6 flex flex-wrap gap-3">
++              <span className="rounded-full bg-emerald-100 px-4 py-2 text-xs font-semibold text-brand-moss">
++                {ramps.length} curated ramps
++              </span>
++              <span className="rounded-full bg-sky-100 px-4 py-2 text-xs font-semibold text-brand-lake">
++                County + amenities filters
++              </span>
++              <span className="rounded-full bg-amber-100 px-4 py-2 text-xs font-semibold text-brand-clay">
++                Fast mobile cards
++              </span>
++            </div>
++          </div>
++          <div className="rounded-2xl border border-emerald-100 bg-gradient-to-br from-brand-forest to-brand-lake p-6 text-white shadow-lg">
++            <h2 className="text-xl font-semibold">Launch checklist</h2>
++            <ul className="mt-4 space-y-3 text-sm text-emerald-50">
++              <li>✔ Verify ramp hours and tide windows.</li>
++              <li>✔ Pack extra lines, life jackets, and bug spray.</li>
++              <li>✔ Use official listings for alerts and closures.</li>
++              <li>✔ Keep a dry bag for keys, phones, and permits.</li>
++            </ul>
++            <div className="mt-6 rounded-xl bg-white/10 p-4 text-xs">
++              Tip: Morning launches stay cooler and avoid afternoon chop.
++            </div>
++          </div>
+         </div>
+       </section>
+ 
+-      <section className="section-card p-8">
+-        <h2 className="text-2xl font-semibold text-brand-forest">Explore more Southeast cities</h2>
+-        <p className="mt-3 text-sm text-slate-600">
+-          Click a city to jump into its family-friendly park and trail guide.
++      <RampDirectory />
++
++      <section id="tips" className="section-card p-8">
++        <h2 className="text-2xl font-semibold text-brand-forest">Local launch tips</h2>
++        <p className="mt-3 max-w-3xl text-sm text-slate-600">
++          Savannah tides can be dramatic. Keep an eye on tide charts, bring a push pole for shallow
++          ramps, and always double-check signage from the managing agency.
+         </p>
+-        <div className="mt-5 flex flex-wrap gap-3">
+-          {footerCities.map((cityItem) => (
+-            <Link
+-              key={`${cityItem.city}-${cityItem.state}`}
+-              href={`/${cityItem.state.toLowerCase()}/${toSlug(cityItem.city)}/parks`}
+-              className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm text-slate-700 hover:border-brand-forest hover:text-brand-forest"
+-            >
+-              {cityItem.city}, {cityItem.state}
+-            </Link>
++        <div className="mt-6 grid gap-4 md:grid-cols-3">
++          {[
++            {
++              title: 'Tide planning',
++              body: 'Aim for the last hour of incoming tide for easier ramp access and less current.'
++            },
++            {
++              title: 'Parking prep',
++              body: 'Weekends fill quickly. Arrive early and stage your gear away from the lanes.'
++            },
++            {
++              title: 'Safety first',
++              body: 'Keep a throwable device within reach and log a float plan with someone ashore.'
++            }
++          ].map((tip) => (
++            <div key={tip.title} className="rounded-2xl border border-emerald-100 bg-white p-5">
++              <h3 className="text-sm font-semibold text-brand-forest">{tip.title}</h3>
++              <p className="mt-2 text-sm text-slate-600">{tip.body}</p>
++            </div>
+           ))}
+         </div>
+       </section>
+ 
+-      <script
+-        type="application/ld+json"
+-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+-      />
++      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+     </div>
+   );
+ }
+diff --git a/app/ramp/[slug]/page.tsx b/app/ramp/[slug]/page.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..c397fe88c3dd94a97b5ea9e0b6d215b94a9ffd16
+--- /dev/null
++++ b/app/ramp/[slug]/page.tsx
+@@ -0,0 +1,142 @@
++import Image from 'next/image';
++import Link from 'next/link';
++import { notFound } from 'next/navigation';
++import type { Metadata } from 'next';
++import AdSlot from '@/components/AdSlot';
++import { ramps } from '@/lib/ramps-data';
++import { buildDirectionsUrl, buildGoogleMapsUrl } from '@/lib/ramps-utils';
++
++export async function generateStaticParams() {
++  return ramps.map((ramp) => ({ slug: ramp.slug }));
++}
++
++export async function generateMetadata({
++  params
++}: {
++  params: { slug: string };
++}): Promise<Metadata> {
++  const ramp = ramps.find((item) => item.slug === params.slug);
++  if (!ramp) {
++    return {};
++  }
++
++  return {
++    title: `${ramp.name} | Savannah Boat Ramps`,
++    description: `${ramp.notes} Find amenities, directions, and official info for this Savannah-area launch.`,
++    openGraph: {
++      title: ramp.name,
++      description: ramp.notes,
++      images: [{ url: ramp.imageUrl }]
++    }
++  };
++}
++
++export default function RampDetailPage({ params }: { params: { slug: string } }) {
++  const ramp = ramps.find((item) => item.slug === params.slug);
++  if (!ramp) {
++    notFound();
++  }
++
++  return (
++    <div className="space-y-10">
++      <section className="section-card overflow-hidden">
++        <div className="relative h-64 w-full md:h-80">
++          <Image src={ramp.imageUrl} alt={ramp.imageAlt} fill className="object-cover" priority />
++        </div>
++        <div className="space-y-6 p-8">
++          <div className="flex flex-wrap items-start justify-between gap-4">
++            <div>
++              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
++                {ramp.county}
++              </p>
++              <h1 className="mt-2 text-3xl font-semibold text-brand-forest">{ramp.name}</h1>
++              <p className="mt-3 max-w-2xl text-sm text-slate-600">{ramp.notes}</p>
++            </div>
++            <span className="rounded-full bg-brand-sun/30 px-4 py-2 text-xs font-semibold text-brand-clay">
++              Official source: {ramp.officialSource}
++            </span>
++          </div>
++
++          <div className="grid gap-6 md:grid-cols-[1.3fr_0.7fr]">
++            <div className="space-y-4">
++              <div>
++                <p className="text-sm font-semibold text-brand-forest">Address</p>
++                <Link
++                  href={buildDirectionsUrl(ramp.address)}
++                  target="_blank"
++                  rel="noreferrer"
++                  className="mt-2 block text-sm text-brand-lake hover:text-brand-moss"
++                >
++                  {ramp.address}
++                </Link>
++              </div>
++              <div>
++                <p className="text-sm font-semibold text-brand-forest">Amenities</p>
++                <div className="mt-2 flex flex-wrap gap-2">
++                  {ramp.features.map((feature) => (
++                    <span
++                      key={feature}
++                      className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
++                    >
++                      {feature}
++                    </span>
++                  ))}
++                </div>
++              </div>
++              <div className="flex flex-wrap gap-3">
++                <Link
++                  href={buildGoogleMapsUrl(ramp.lat, ramp.lng)}
++                  target="_blank"
++                  rel="noreferrer"
++                  className="rounded-full bg-brand-forest px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-brand-moss"
++                >
++                  Open in Google Maps
++                </Link>
++                <Link
++                  href={ramp.officialUrl}
++                  target="_blank"
++                  rel="noreferrer"
++                  className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-brand-forest hover:border-brand-forest"
++                >
++                  Official listing
++                </Link>
++              </div>
++            </div>
++            <div className="rounded-2xl border border-emerald-100 bg-white p-5 text-sm text-slate-600">
++              <h2 className="text-sm font-semibold text-brand-forest">Launch notes</h2>
++              <ul className="mt-3 space-y-2">
++                <li>• Check ramp signage for tidal restrictions.</li>
++                <li>• Stage gear away from launch lanes to keep traffic moving.</li>
++                <li>• Keep a spare rope handy for swift currents.</li>
++              </ul>
++            </div>
++          </div>
++        </div>
++      </section>
++
++      <AdSlot label="Ad slot: ramp detail" />
++
++      <section className="section-card p-8">
++        <h2 className="text-xl font-semibold text-brand-forest">Explore more ramps</h2>
++        <div className="mt-4 grid gap-4 md:grid-cols-3">
++          {ramps
++            .filter((item) => item.slug !== ramp.slug)
++            .slice(0, 3)
++            .map((item) => (
++              <Link
++                key={item.slug}
++                href={`/ramp/${item.slug}`}
++                className="rounded-2xl border border-emerald-100 bg-white p-4 text-sm text-slate-600 hover:border-brand-forest"
++              >
++                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
++                  {item.county}
++                </p>
++                <p className="mt-2 text-sm font-semibold text-brand-forest">{item.name}</p>
++                <p className="mt-2 text-xs text-slate-500">{item.address}</p>
++              </Link>
++            ))}
++        </div>
++      </section>
++    </div>
++  );
++}
+diff --git a/app/sitemap.ts b/app/sitemap.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..3a1d9a1961e66ae6980fc1afaab0edb5ad0f34dc
+--- /dev/null
++++ b/app/sitemap.ts
+@@ -0,0 +1,21 @@
++import type { MetadataRoute } from 'next';
++import { ramps } from '@/lib/ramps-data';
++
++export default function sitemap(): MetadataRoute.Sitemap {
++  const baseUrl = 'https://savannahboatramp.com';
++
++  return [
++    {
++      url: baseUrl,
++      lastModified: new Date(),
++      changeFrequency: 'weekly',
++      priority: 1
++    },
++    ...ramps.map((ramp) => ({
++      url: `${baseUrl}/ramp/${ramp.slug}`,
++      lastModified: new Date(),
++      changeFrequency: 'monthly',
++      priority: 0.8
++    }))
++  ];
++}
+diff --git a/components/AdSlot.tsx b/components/AdSlot.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..e9e807172d46e4d2c5a1a23f4dbb93a12a297e61
+--- /dev/null
++++ b/components/AdSlot.tsx
+@@ -0,0 +1,11 @@
++type AdSlotProps = {
++  label: string;
++};
++
++export default function AdSlot({ label }: AdSlotProps) {
++  return (
++    <div className="rounded-2xl border border-dashed border-amber-300 bg-amber-50/80 p-4 text-center text-xs font-semibold uppercase tracking-wide text-amber-800">
++      {label} (Google AdSense placeholder)
++    </div>
++  );
++}
+diff --git a/components/CategoryLinks.tsx b/components/CategoryLinks.tsx
+deleted file mode 100644
+index 28cf12952640c35a67f14e475189d6f4c9fd3c19..0000000000000000000000000000000000000000
+--- a/components/CategoryLinks.tsx
++++ /dev/null
+@@ -1,30 +0,0 @@
+-import Link from 'next/link';
+-import { categoryOrder, categoryTitles } from '@/lib/location-data';
+-
+-type Props = {
+-  city: string;
+-  state: string;
+-  activeCategory: string;
+-};
+-
+-export default function CategoryLinks({ city, state, activeCategory }: Props) {
+-  return (
+-    <div className="section-card p-6">
+-      <h2 className="text-lg font-semibold text-brand-forest">Related guides</h2>
+-      <ul className="mt-4 grid gap-3 text-sm text-slate-600 sm:grid-cols-2">
+-        {categoryOrder
+-          .filter((category) => category !== activeCategory)
+-          .map((category) => (
+-            <li key={category}>
+-              <Link
+-                href={`/${state.toLowerCase()}/${city.toLowerCase()}/${category}`}
+-                className="block rounded-xl border border-slate-200 px-4 py-3 hover:border-brand-forest hover:text-brand-forest"
+-              >
+-                {city} {categoryTitles[category]}
+-              </Link>
+-            </li>
+-          ))}
+-      </ul>
+-    </div>
+-  );
+-}
+diff --git a/components/FAQ.tsx b/components/FAQ.tsx
+deleted file mode 100644
+index 00cd62488a8ca01c31fc108c6472d6e487a88960..0000000000000000000000000000000000000000
+--- a/components/FAQ.tsx
++++ /dev/null
+@@ -1,20 +0,0 @@
+-type FAQItem = {
+-  question: string;
+-  answer: string;
+-};
+-
+-export default function FAQ({ items }: { items: FAQItem[] }) {
+-  return (
+-    <div className="section-card p-6">
+-      <h2 className="text-xl font-semibold text-brand-forest">Frequently asked questions</h2>
+-      <div className="mt-4 space-y-4">
+-        {items.map((item) => (
+-          <div key={item.question} className="border-b border-slate-200 pb-4 last:border-b-0">
+-            <h3 className="text-base font-semibold text-slate-800">{item.question}</h3>
+-            <p className="mt-2 text-sm text-slate-600">{item.answer}</p>
+-          </div>
+-        ))}
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/components/Footer.tsx b/components/Footer.tsx
+index 674e2436f5da6a4b3129be48ffa148ade1edc77b..afa095ba43fb6b39bbb043c1209ed7572f186d72 100644
+--- a/components/Footer.tsx
++++ b/components/Footer.tsx
+@@ -1,51 +1,54 @@
+ import Link from 'next/link';
+-import { categoryOrder, categoryTitles, footerCities } from '@/lib/location-data';
+-import { toSlug } from '@/lib/format';
+ 
+ export default function Footer() {
+   return (
+-    <footer className="border-t border-slate-200 bg-white">
++    <footer className="border-t border-emerald-100 bg-white/90">
+       <div className="container-page grid gap-8 py-10 md:grid-cols-[2fr_1fr_1fr]">
+         <div>
+-          <h2 className="text-lg font-semibold text-brand-forest">Plan your next outdoor day</h2>
++          <h2 className="text-lg font-semibold text-brand-forest">Plan a smooth launch</h2>
+           <p className="mt-2 text-sm text-slate-600">
+-            Built for parents, caregivers, and outdoor enthusiasts looking for the best spots in
+-            Southeast cities. Explore category guides and keep trips simple.
++            Savannah Boat Ramps is a local-first guide with fast filters, safety notes, and
++            directions that work on the water.
+           </p>
++          <Link
++            href="mailto:hello@savannahboatramp.com?subject=Suggest%20a%20ramp"
++            className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-brand-forest hover:text-brand-moss"
++          >
++            Suggest a ramp →
++          </Link>
+         </div>
+         <div>
+-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">Categories</h3>
++          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Quick links</h3>
+           <ul className="mt-3 space-y-2 text-sm text-slate-600">
+-            {categoryOrder.map((category) => (
+-              <li key={category}>
+-                <Link href={`/ga/savannah/${category}`} className="hover:text-brand-forest">
+-                  {categoryTitles[category]}
+-                </Link>
+-              </li>
+-            ))}
++            <li>
++              <Link href="/#ramps" className="hover:text-brand-forest">
++                Ramp directory
++              </Link>
++            </li>
++            <li>
++              <Link href="/#counties" className="hover:text-brand-forest">
++                County overview
++              </Link>
++            </li>
++            <li>
++              <Link href="/#tips" className="hover:text-brand-forest">
++                Launch tips
++              </Link>
++            </li>
+           </ul>
+         </div>
+         <div>
+-          <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
+-            Southeast cities
+-          </h3>
++          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-600">Local tips</h3>
+           <ul className="mt-3 space-y-2 text-sm text-slate-600">
+-            {footerCities.map((city) => (
+-              <li key={`${city.city}-${city.state}`}>
+-                <Link
+-                  href={`/${city.state.toLowerCase()}/${toSlug(city.city)}/parks`}
+-                  className="hover:text-brand-forest"
+-                >
+-                  {city.city}, {city.state}
+-                </Link>
+-              </li>
+-            ))}
++            <li>Check tides before sunrise launches.</li>
++            <li>Pack extra dock lines for windy afternoons.</li>
++            <li>Keep a spare dry bag for keys and phones.</li>
+           </ul>
+         </div>
+       </div>
+-      <div className="border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+-        © {new Date().getFullYear()} Coastal Family Outdoors. Made for easy trip planning.
++      <div className="border-t border-emerald-100 py-4 text-center text-xs text-slate-500">
++        © {new Date().getFullYear()} Savannah Boat Ramps. Built for the Lowcountry community.
+       </div>
+     </footer>
+   );
+ }
+diff --git a/components/Header.tsx b/components/Header.tsx
+index d239a875c5c3b413112695d4223a883f6c57f951..03f553636035f041d3347e5f1f51fadac3ba7b70 100644
+--- a/components/Header.tsx
++++ b/components/Header.tsx
+@@ -1,32 +1,38 @@
+ import Link from 'next/link';
+-import { categoryOrder, categoryTitles } from '@/lib/location-data';
+-
+-const primaryLocation = { city: 'Savannah', state: 'GA' };
+ 
+ export default function Header() {
+   return (
+-    <header className="border-b border-slate-200 bg-white">
++    <header className="border-b border-emerald-100 bg-white/80 backdrop-blur">
+       <div className="container-page flex flex-col gap-4 py-6 md:flex-row md:items-center md:justify-between">
+         <div>
+           <Link href="/" className="text-2xl font-semibold text-brand-forest">
+-            Coastal Family Outdoors
++            Savannah Boat Ramps
+           </Link>
+-          <p className="mt-2 text-sm text-slate-600">
+-            Discover parks, playgrounds, dog parks, and trails across the Southeast.
++          <p className="mt-2 max-w-xl text-sm text-slate-600">
++            Local launch guide for the Lowcountry. Find the right ramp fast, then get on the water.
+           </p>
+         </div>
+         <nav className="flex flex-wrap gap-3 text-sm font-medium">
+-          {categoryOrder.map((category) => (
+-            <Link
+-              key={category}
+-              href={`/${primaryLocation.state.toLowerCase()}/${primaryLocation.city.toLowerCase()}/${category}`}
+-              className="rounded-full bg-brand-sand px-4 py-2 text-brand-forest hover:bg-amber-100"
+-            >
+-              {categoryTitles[category]}
+-            </Link>
+-          ))}
++          <Link
++            href="/#ramps"
++            className="rounded-full bg-brand-forest px-4 py-2 text-white shadow-sm transition hover:bg-brand-moss"
++          >
++            Browse ramps
++          </Link>
++          <Link
++            href="/#counties"
++            className="rounded-full border border-emerald-200 px-4 py-2 text-brand-forest transition hover:border-brand-forest"
++          >
++            Counties
++          </Link>
++          <Link
++            href="/#tips"
++            className="rounded-full border border-emerald-200 px-4 py-2 text-brand-forest transition hover:border-brand-forest"
++          >
++            Launch tips
++          </Link>
+         </nav>
+       </div>
+     </header>
+   );
+ }
+diff --git a/components/LocationCard.tsx b/components/LocationCard.tsx
+deleted file mode 100644
+index 8e3d48a845e3ef86334a532df4d91da846b73434..0000000000000000000000000000000000000000
+--- a/components/LocationCard.tsx
++++ /dev/null
+@@ -1,23 +0,0 @@
+-import { LocationItem } from '@/lib/location-data';
+-
+-export default function LocationCard({ item }: { item: LocationItem }) {
+-  return (
+-    <div className="section-card flex h-full flex-col gap-4 p-5">
+-      <div>
+-        <h3 className="text-lg font-semibold text-brand-forest">{item.name}</h3>
+-        <p className="text-sm text-slate-600">{item.address}</p>
+-      </div>
+-      <p className="text-sm text-slate-700">{item.description}</p>
+-      <div className="mt-auto">
+-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Amenities</p>
+-        <ul className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600">
+-          {item.amenities.map((amenity) => (
+-            <li key={amenity} className="rounded-full bg-brand-sand px-3 py-1">
+-              {amenity}
+-            </li>
+-          ))}
+-        </ul>
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/components/MapPlaceholder.tsx b/components/MapPlaceholder.tsx
+deleted file mode 100644
+index 465e466247929872888d4a2cb084b8407c985c1d..0000000000000000000000000000000000000000
+--- a/components/MapPlaceholder.tsx
++++ /dev/null
+@@ -1,13 +0,0 @@
+-export default function MapPlaceholder() {
+-  return (
+-    <div className="section-card p-6">
+-      <div className="flex flex-col gap-3">
+-        <h3 className="text-lg font-semibold text-brand-forest">Map preview</h3>
+-        <p className="text-sm text-slate-600">
+-          Embed your Google Map here for quick directions and trip planning.
+-        </p>
+-        <div className="h-64 rounded-xl border border-dashed border-slate-300 bg-slate-50" />
+-      </div>
+-    </div>
+-  );
+-}
+diff --git a/components/RampDirectory.tsx b/components/RampDirectory.tsx
+new file mode 100644
+index 0000000000000000000000000000000000000000..71acaa6a6303c26d2fe8e38cb72294d14cff12c2
+--- /dev/null
++++ b/components/RampDirectory.tsx
+@@ -0,0 +1,204 @@
++'use client';
++
++import Image from 'next/image';
++import Link from 'next/link';
++import { useMemo, useState } from 'react';
++import { amenities, counties, ramps } from '@/lib/ramps-data';
++import { buildDirectionsUrl, buildGoogleMapsUrl } from '@/lib/ramps-utils';
++import AdSlot from '@/components/AdSlot';
++
++export default function RampDirectory() {
++  const [query, setQuery] = useState('');
++  const [selectedCounty, setSelectedCounty] = useState('');
++  const [selectedAmenities, setSelectedAmenities] = useState<string[]>([]);
++
++  const filteredRamps = useMemo(() => {
++    const normalizedQuery = query.trim().toLowerCase();
++
++    return ramps.filter((ramp) => {
++      const matchesQuery =
++        !normalizedQuery ||
++        [ramp.name, ramp.address, ramp.county, ramp.notes]
++          .join(' ')
++          .toLowerCase()
++          .includes(normalizedQuery);
++      const matchesCounty = !selectedCounty || ramp.county === selectedCounty;
++      const matchesAmenities = selectedAmenities.every((amenity) => ramp.features.includes(amenity));
++
++      return matchesQuery && matchesCounty && matchesAmenities;
++    });
++  }, [query, selectedCounty, selectedAmenities]);
++
++  const toggleAmenity = (amenity: string) => {
++    setSelectedAmenities((prev) =>
++      prev.includes(amenity) ? prev.filter((item) => item !== amenity) : [...prev, amenity]
++    );
++  };
++
++  const clearFilters = () => {
++    setQuery('');
++    setSelectedCounty('');
++    setSelectedAmenities([]);
++  };
++
++  return (
++    <section id="ramps" className="space-y-6">
++      <div className="grid gap-6 lg:grid-cols-[2fr_1fr]">
++        <div className="rounded-2xl border border-emerald-100 bg-white/90 p-6 shadow-sm">
++          <h2 className="text-xl font-semibold text-brand-forest">Search Savannah-area ramps</h2>
++          <p className="mt-2 text-sm text-slate-600">
++            Filter by county, amenities, or a keyword like “floating dock” or “Tybee.”
++          </p>
++          <div className="mt-5 grid gap-4 md:grid-cols-2">
++            <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
++              Search
++              <input
++                type="text"
++                placeholder="Try Lazaretto, Ogeechee, shaded parking"
++                value={query}
++                onChange={(event) => setQuery(event.target.value)}
++                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-normal text-slate-700 shadow-sm focus:border-brand-moss focus:outline-none"
++              />
++            </label>
++            <label className="flex flex-col gap-2 text-sm font-semibold text-slate-700">
++              County
++              <select
++                value={selectedCounty}
++                onChange={(event) => setSelectedCounty(event.target.value)}
++                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-normal text-slate-700 shadow-sm focus:border-brand-moss focus:outline-none"
++              >
++                <option value="">All counties</option>
++                {counties.map((county) => (
++                  <option key={county} value={county}>
++                    {county}
++                  </option>
++                ))}
++              </select>
++            </label>
++          </div>
++          <div className="mt-5">
++            <p className="text-sm font-semibold text-slate-700">Amenities</p>
++            <div className="mt-3 flex flex-wrap gap-2">
++              {amenities.map((amenity) => (
++                <button
++                  key={amenity}
++                  type="button"
++                  onClick={() => toggleAmenity(amenity)}
++                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
++                    selectedAmenities.includes(amenity)
++                      ? 'border-brand-forest bg-brand-forest text-white'
++                      : 'border-emerald-100 bg-white text-slate-600 hover:border-brand-forest'
++                  }`}
++                >
++                  {amenity}
++                </button>
++              ))}
++            </div>
++          </div>
++          <div className="mt-5 flex flex-wrap items-center gap-3 text-sm text-slate-600">
++            <span>{filteredRamps.length} ramps match your filters.</span>
++            <button
++              type="button"
++              onClick={clearFilters}
++              className="rounded-full border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:border-brand-forest hover:text-brand-forest"
++            >
++              Clear filters
++            </button>
++          </div>
++        </div>
++        <div id="counties" className="rounded-2xl border border-emerald-100 bg-white/90 p-6 shadow-sm">
++          <h3 className="text-lg font-semibold text-brand-forest">Counties covered</h3>
++          <p className="mt-2 text-sm text-slate-600">
++            Local ramps around Savannah plus easy drives into Bryan County for wider river access.
++          </p>
++          <ul className="mt-4 space-y-2 text-sm text-slate-600">
++            {counties.map((county) => (
++              <li key={county} className="flex items-center justify-between">
++                <span>{county}</span>
++                <span className="text-xs text-slate-400">
++                  {ramps.filter((ramp) => ramp.county === county).length} ramps
++                </span>
++              </li>
++            ))}
++          </ul>
++          <div className="mt-6 rounded-xl bg-brand-sky/70 p-4 text-sm text-brand-lake">
++            Sunrise launches are best when tides are rising. Plan ahead for easy trailer loading.
++          </div>
++        </div>
++      </div>
++
++      <AdSlot label="Ad slot: top of ramp list" />
++
++      <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
++        {filteredRamps.map((ramp) => (
++          <article
++            key={ramp.slug}
++            className="flex h-full flex-col overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm"
++          >
++            <div className="relative h-48 w-full">
++              <Image
++                src={ramp.imageUrl}
++                alt={ramp.imageAlt}
++                fill
++                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
++                className="object-cover"
++              />
++            </div>
++            <div className="flex flex-1 flex-col gap-4 p-5">
++              <div className="flex items-start justify-between gap-4">
++                <div>
++                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
++                    {ramp.county}
++                  </p>
++                  <Link href={`/ramp/${ramp.slug}`} className="text-lg font-semibold text-brand-forest">
++                    {ramp.name}
++                  </Link>
++                </div>
++                <span className="rounded-full bg-brand-sun/30 px-3 py-1 text-xs font-semibold text-brand-clay">
++                  Local launch
++                </span>
++              </div>
++              <p className="text-sm text-slate-600">{ramp.notes}</p>
++              <div className="flex flex-wrap gap-2">
++                {ramp.features.map((feature) => (
++                  <span
++                    key={feature}
++                    className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700"
++                  >
++                    {feature}
++                  </span>
++                ))}
++              </div>
++              <Link
++                href={buildDirectionsUrl(ramp.address)}
++                target="_blank"
++                rel="noreferrer"
++                className="text-sm font-semibold text-brand-lake hover:text-brand-moss"
++              >
++                {ramp.address}
++              </Link>
++              <div className="mt-auto flex flex-wrap gap-3">
++                <Link
++                  href={buildGoogleMapsUrl(ramp.lat, ramp.lng)}
++                  target="_blank"
++                  rel="noreferrer"
++                  className="rounded-full bg-brand-forest px-4 py-2 text-xs font-semibold uppercase tracking-wide text-white hover:bg-brand-moss"
++                >
++                  Open in Google Maps
++                </Link>
++                <Link
++                  href={ramp.officialUrl}
++                  target="_blank"
++                  rel="noreferrer"
++                  className="rounded-full border border-emerald-200 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-brand-forest hover:border-brand-forest"
++                >
++                  Official listing
++                </Link>
++              </div>
++            </div>
++          </article>
++        ))}
++      </div>
++    </section>
++  );
++}
+diff --git a/lib/location-data.ts b/lib/location-data.ts
+deleted file mode 100644
+index d0fc1b5ffbeca4a7ad0e6edecdbfcb38786db52d..0000000000000000000000000000000000000000
+--- a/lib/location-data.ts
++++ /dev/null
+@@ -1,288 +0,0 @@
+-export type LocationItem = {
+-  name: string;
+-  address: string;
+-  amenities: string[];
+-  description: string;
+-};
+-
+-export type CategoryKey = 'parks' | 'playgrounds' | 'dog-parks' | 'trails';
+-
+-export const categoryTitles: Record<CategoryKey, string> = {
+-  parks: 'Parks',
+-  playgrounds: 'Playgrounds',
+-  'dog-parks': 'Dog Parks',
+-  trails: 'Trails'
+-};
+-
+-export const categoryDescriptions: Record<CategoryKey, string> = {
+-  parks:
+-    'Find green spaces with room to picnic, play, and explore. These parks offer shaded lawns, waterfront views, and easy access for family outings.',
+-  playgrounds:
+-    'Discover playful spaces with safe equipment, shaded benches, and nearby amenities for a stress-free family adventure.',
+-  'dog-parks':
+-    'Enjoy off-leash areas and pet-friendly parks with open fields, walking loops, and water stations for four-legged explorers.',
+-  trails:
+-    'Plan easy-to-follow trails with scenic lookouts, stroller-friendly paths, and nearby stops for snacks or rest.'
+-};
+-
+-export const sampleLocations: Record<CategoryKey, LocationItem[]> = {
+-  parks: [
+-    {
+-      name: 'Forsyth Park',
+-      address: 'Drayton St & W Gaston St, Savannah, GA 31401',
+-      amenities: ['Splash pad', 'Walking paths', 'Picnic lawns'],
+-      description: 'Iconic city park with wide open lawns, a historic fountain, and plenty of room for families to unwind.'
+-    },
+-    {
+-      name: 'Daffin Park',
+-      address: '1500 E Victory Dr, Savannah, GA 31404',
+-      amenities: ['Playground', 'Dog-friendly trails', 'Ball fields'],
+-      description: 'Shaded pathways and open fields make this a favorite for weekend strolls and casual games.'
+-    },
+-    {
+-      name: 'Lake Mayer Park',
+-      address: '18500 Montgomery Cross Rd, Savannah, GA 31406',
+-      amenities: ['Fishing lake', 'Disc golf', 'Playground'],
+-      description: 'Family-friendly destination with a loop around the lake, picnic shelters, and plenty of parking.'
+-    },
+-    {
+-      name: 'Tom Triplett Park',
+-      address: '10 Tom Triplett Rd, Pooler, GA 31322',
+-      amenities: ['Boat rentals', 'Walking trail', 'Picnic shelters'],
+-      description: 'A nearby escape in Pooler with lake views, paddle boats, and an easy loop trail.'
+-    },
+-    {
+-      name: 'Skidaway Island State Park',
+-      address: '52 Diamond Causeway, Savannah, GA 31411',
+-      amenities: ['Nature trails', 'Observation deck', 'Visitor center'],
+-      description: 'Coastal Georgia marsh views, wildlife sightings, and quiet trails for families.'
+-    },
+-    {
+-      name: 'Bacon Park',
+-      address: '599 E Bacon St, Savannah, GA 31406',
+-      amenities: ['Golf course', 'Playground', 'Walking track'],
+-      description: 'Local gem with a relaxed atmosphere and plenty of space for kids to burn energy.'
+-    },
+-    {
+-      name: 'Henderson Golf Course Park',
+-      address: '1 Al Henderson Dr, Savannah, GA 31419',
+-      amenities: ['Walking paths', 'Picnic tables', 'Open lawns'],
+-      description: 'Wide green spaces and shade trees make it a calm stop near the golf course.'
+-    },
+-    {
+-      name: 'Savannah Ogeechee Canal Museum & Nature Center',
+-      address: '681 Fort Argyle Rd, Savannah, GA 31419',
+-      amenities: ['Nature trails', 'Museum exhibits', 'Boardwalk'],
+-      description: 'Historic canal setting with family-friendly trails and an educational center.'
+-    },
+-    {
+-      name: 'Tybee Island Memorial Park',
+-      address: '2 Van Horne Ave, Tybee Island, GA 31328',
+-      amenities: ['Playground', 'Sports fields', 'Beach access nearby'],
+-      description: 'Pair beach time with playground fun at this central Tybee Island park.'
+-    },
+-    {
+-      name: 'Riverside Park',
+-      address: '1002 Riverview Dr, Savannah, GA 31404',
+-      amenities: ['Dog-friendly paths', 'Picnic tables', 'River views'],
+-      description: 'Neighborhood riverside escape with breezes, benches, and a small playground area.'
+-    }
+-  ],
+-  playgrounds: [
+-    {
+-      name: 'Jaycee Park Playground',
+-      address: '30 Van Horne Ave, Tybee Island, GA 31328',
+-      amenities: ['Climbing structures', 'Shade trees', 'Nearby restrooms'],
+-      description: 'Seaside playground with soft ground cover and space for younger kids to explore.'
+-    },
+-    {
+-      name: 'J.F. Gregory Park Playground',
+-      address: '1115 2nd Ave, Pooler, GA 31322',
+-      amenities: ['Splash pad', 'Sports courts', 'Walking track'],
+-      description: 'A popular Pooler spot with a splash pad and modern play equipment.'
+-    },
+-    {
+-      name: 'Lake Mayer Playground',
+-      address: '18500 Montgomery Cross Rd, Savannah, GA 31406',
+-      amenities: ['Play towers', 'Picnic shelter', 'Restrooms'],
+-      description: 'Large playground near the lake with plenty of seating and shade.'
+-    },
+-    {
+-      name: 'Hull Park Playground',
+-      address: '34 E 61st St, Savannah, GA 31405',
+-      amenities: ['Basketball courts', 'Open field', 'Play equipment'],
+-      description: 'Neighborhood park with a small playground and open space for games.'
+-    },
+-    {
+-      name: 'Bacon Park Playground',
+-      address: '599 E Bacon St, Savannah, GA 31406',
+-      amenities: ['Play structures', 'Picnic tables', 'Walking path'],
+-      description: 'Easygoing spot to let kids climb while adults enjoy a shaded break.'
+-    },
+-    {
+-      name: 'Forsyth Park Playground',
+-      address: 'Drayton St & W Gaston St, Savannah, GA 31401',
+-      amenities: ['Playground', 'Splash pad', 'Historic fountain'],
+-      description: 'Central playground with plenty of nearby cafés and restrooms.'
+-    },
+-    {
+-      name: 'Daffin Park Play Area',
+-      address: '1500 E Victory Dr, Savannah, GA 31404',
+-      amenities: ['Swing set', 'Open lawn', 'Shade trees'],
+-      description: 'A quieter playground surrounded by tall oaks and walking paths.'
+-    },
+-    {
+-      name: 'Lake Mayer Community Park',
+-      address: '18500 Montgomery Cross Rd, Savannah, GA 31406',
+-      amenities: ['Playground', 'Picnic pavilion', 'Fishing lake'],
+-      description: 'Community space with a playground and family-friendly lake views.'
+-    },
+-    {
+-      name: 'Otis S. Johnson Park Playground',
+-      address: '201 W 46th St, Savannah, GA 31405',
+-      amenities: ['Basketball courts', 'Open lawn', 'Play equipment'],
+-      description: 'City park playground with room for pickup games and playtime.'
+-    },
+-    {
+-      name: 'Savannah Highlands Playground',
+-      address: '300 Highlands Blvd, Savannah, GA 31411',
+-      amenities: ['Play equipment', 'Walking trail', 'Benches'],
+-      description: 'Quiet residential playground with trails and shaded seating.'
+-    }
+-  ],
+-  'dog-parks': [
+-    {
+-      name: 'Daffin Dog Park',
+-      address: '1500 E Victory Dr, Savannah, GA 31404',
+-      amenities: ['Separate dog areas', 'Water stations', 'Shade trees'],
+-      description: 'Well-loved fenced dog park with benches and grassy areas.'
+-    },
+-    {
+-      name: 'Herty Pines Dog Park',
+-      address: '1120 W 50th St, Savannah, GA 31405',
+-      amenities: ['Agility features', 'Picnic tables', 'Walking paths'],
+-      description: 'Spacious dog park with pine shade and a relaxed neighborhood vibe.'
+-    },
+-    {
+-      name: 'The Dog Park at Lake Mayer',
+-      address: '18500 Montgomery Cross Rd, Savannah, GA 31406',
+-      amenities: ['Fenced areas', 'Water access nearby', 'Parking'],
+-      description: 'Close to lake trails with plenty of room for dogs to roam.'
+-    },
+-    {
+-      name: 'Tybee Island Dog Park',
+-      address: 'Tybee Island, GA 31328',
+-      amenities: ['Off-leash space', 'Benches', 'Beach access nearby'],
+-      description: 'Island dog park with coastal breezes and nearby beach walks.'
+-    },
+-    {
+-      name: 'Bay Street Dog Park',
+-      address: '500 E Bay St, Savannah, GA 31401',
+-      amenities: ['Fenced play area', 'Water bowls', 'City views'],
+-      description: 'Compact downtown dog park perfect for quick play breaks.'
+-    },
+-    {
+-      name: 'Bacon Park Dog Area',
+-      address: '599 E Bacon St, Savannah, GA 31406',
+-      amenities: ['Open fields', 'Water fountain', 'Walking path'],
+-      description: 'Relaxed dog-friendly space with nearby walking loops.'
+-    },
+-    {
+-      name: 'Ellis Square Pet Relief Area',
+-      address: '24 W Bryan St, Savannah, GA 31401',
+-      amenities: ['Shaded seating', 'Nearby cafés', 'Historic district access'],
+-      description: 'Convenient pet stop for downtown walks and quick breaks.'
+-    },
+-    {
+-      name: 'Wilmington Riverfront Park',
+-      address: '141 W River St, Savannah, GA 31401',
+-      amenities: ['Leash-friendly paths', 'River views', 'Benches'],
+-      description: 'Riverfront strolls with scenic views and dog-friendly paths.'
+-    },
+-    {
+-      name: 'Dorchesters Dog-Friendly Trailhead',
+-      address: '8 Hutchinson Island Rd, Savannah, GA 31421',
+-      amenities: ['Trail access', 'Open lawns', 'Parking'],
+-      description: 'Leash-friendly trailhead with wide open lawns for quick play.'
+-    },
+-    {
+-      name: 'Forsyth Park Dog Zone',
+-      address: 'Drayton St & W Gaston St, Savannah, GA 31401',
+-      amenities: ['Open lawn', 'Shade trees', 'Nearby water station'],
+-      description: 'A popular stop for dog walkers near Savannah’s iconic fountain.'
+-    }
+-  ],
+-  trails: [
+-    {
+-      name: 'McQueen’s Island Trail',
+-      address: 'Fort Pulaski Rd, Savannah, GA 31410',
+-      amenities: ['Biking', 'Birdwatching', 'Scenic marsh views'],
+-      description: 'Flat, scenic trail connecting Savannah to Tybee Island with wildlife sightings.'
+-    },
+-    {
+-      name: 'Skidaway Island Park Trails',
+-      address: '52 Diamond Causeway, Savannah, GA 31411',
+-      amenities: ['Boardwalks', 'Observation deck', 'Nature center'],
+-      description: 'Coastal trails with elevated boardwalks and serene marsh vistas.'
+-    },
+-    {
+-      name: 'Savannah Ogeechee Canal Trail',
+-      address: '681 Fort Argyle Rd, Savannah, GA 31419',
+-      amenities: ['Historic canal', 'Wildlife viewing', 'Easy terrain'],
+-      description: 'Peaceful trail along a historic canal with educational signage.'
+-    },
+-    {
+-      name: 'Truman Linear Park Trail',
+-      address: '6200 Truman Pkwy, Savannah, GA 31405',
+-      amenities: ['Paved path', 'Bike-friendly', 'Neighborhood access'],
+-      description: 'Convenient paved trail for quick walks or bike rides.'
+-    },
+-    {
+-      name: 'Lake Mayer Loop',
+-      address: '18500 Montgomery Cross Rd, Savannah, GA 31406',
+-      amenities: ['Lake views', 'Fishing pier', 'Playground nearby'],
+-      description: 'Easy loop around the lake with benches for rest stops.'
+-    },
+-    {
+-      name: 'Hutchinson Island Riverwalk',
+-      address: 'Hutchinson Island, Savannah, GA 31421',
+-      amenities: ['River views', 'Leash-friendly', 'Shuttle access'],
+-      description: 'Gentle riverfront walk with skyline views of historic Savannah.'
+-    },
+-    {
+-      name: 'Whitemarsh Preserve Trail',
+-      address: '5000 Whitemarsh Rd, Savannah, GA 31410',
+-      amenities: ['Boardwalk', 'Wildlife viewing', 'Quiet setting'],
+-      description: 'Nature preserve trail with marsh overlooks and a peaceful atmosphere.'
+-    },
+-    {
+-      name: 'Savannah Riverwalk',
+-      address: '100 E Bay St, Savannah, GA 31401',
+-      amenities: ['Cobblestone paths', 'Riverfront views', 'Dining nearby'],
+-      description: 'Historic waterfront stroll with shops, restaurants, and scenic views.'
+-    },
+-    {
+-      name: 'Oatland Island Wildlife Center Trail',
+-      address: '711 Sandtown Rd, Savannah, GA 31410',
+-      amenities: ['Nature trails', 'Wildlife exhibits', 'Boardwalk'],
+-      description: 'Educational trails featuring native wildlife and shaded boardwalks.'
+-    },
+-    {
+-      name: 'Bonaventure Cemetery Walking Paths',
+-      address: '330 Bonaventure Rd, Savannah, GA 31404',
+-      amenities: ['Historic landscapes', 'Shaded paths', 'Photo-friendly spots'],
+-      description: 'Historic walking paths under moss-draped oaks with river views.'
+-    }
+-  ]
+-};
+-
+-export const footerCities = [
+-  { city: 'Savannah', state: 'GA' },
+-  { city: 'Charleston', state: 'SC' },
+-  { city: 'Jacksonville', state: 'FL' },
+-  { city: 'Asheville', state: 'NC' },
+-  { city: 'Birmingham', state: 'AL' },
+-  { city: 'Nashville', state: 'TN' }
+-];
+-
+-export const categoryOrder: CategoryKey[] = ['parks', 'playgrounds', 'dog-parks', 'trails'];
+diff --git a/lib/ramps-data.ts b/lib/ramps-data.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..11753995229ef8e726ee2307d3d96a5c349033f3
+--- /dev/null
++++ b/lib/ramps-data.ts
+@@ -0,0 +1,110 @@
++export type Ramp = {
++  name: string;
++  slug: string;
++  county: string;
++  address: string;
++  lat: number;
++  lng: number;
++  features: string[];
++  notes: string;
++  imageUrl: string;
++  imageAlt: string;
++  officialUrl: string;
++  officialSource: string;
++};
++
++export const ramps: Ramp[] = [
++  {
++    name: 'Skidaway Island State Park Boat Ramp',
++    slug: 'skidaway-island-state-park-boat-ramp',
++    county: 'Chatham County',
++    address: '52 Diamond Causeway, Savannah, GA 31411',
++    lat: 31.9348,
++    lng: -81.0461,
++    features: ['Floating dock', 'Ample parking', 'Kayak-friendly launch', 'Restrooms nearby'],
++    notes:
++      'Sheltered launch tucked inside the state park with quick access to the Intracoastal Waterway.',
++    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/4/4d/Skidaway_Island_State_Park.jpg',
++    imageAlt: 'Boardwalk through the salt marsh at Skidaway Island State Park',
++    officialUrl: 'https://gastateparks.org/SkidawayIsland',
++    officialSource: 'Georgia State Parks'
++  },
++  {
++    name: 'Fort McAllister State Park Boat Ramp',
++    slug: 'fort-mcallister-state-park-boat-ramp',
++    county: 'Bryan County',
++    address: '3894 Fort McAllister Rd, Richmond Hill, GA 31324',
++    lat: 31.7949,
++    lng: -81.2148,
++    features: ['Two-lane ramp', 'Courtesy dock', 'Marsh views', 'Picnic tables'],
++    notes:
++      'Launch on the Ogeechee River with easy access to coastal marshes and historic fort grounds.',
++    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/19/Fort_McAllister_State_Park.jpg',
++    imageAlt: 'Historic earthworks and trees at Fort McAllister State Park',
++    officialUrl: 'https://gastateparks.org/FortMcAllister',
++    officialSource: 'Georgia State Parks'
++  },
++  {
++    name: 'Fort Pulaski National Monument Boat Launch',
++    slug: 'fort-pulaski-national-monument-boat-launch',
++    county: 'Chatham County',
++    address: '101 Fort Pulaski Rd, Savannah, GA 31410',
++    lat: 32.0352,
++    lng: -80.9011,
++    features: ['Tidal access', 'Views of Cockspur Island', 'Picnic lawns', 'Ranger presence'],
++    notes:
++      'Ideal for history lovers with a short paddle to the fort and birdwatching along the river.',
++    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/5/54/Fort_Pulaski_National_Monument.jpg',
++    imageAlt: 'Fort Pulaski National Monument exterior view',
++    officialUrl: 'https://www.nps.gov/fopu/index.htm',
++    officialSource: 'National Park Service'
++  },
++  {
++    name: 'Lazaretto Creek Boat Ramp',
++    slug: 'lazaretto-creek-boat-ramp',
++    county: 'Chatham County',
++    address: '1 Forts of Tybee Rd, Tybee Island, GA 31328',
++    lat: 32.0199,
++    lng: -80.8468,
++    features: ['Multi-lane ramp', 'Fishing access', 'Lighting', 'Large staging area'],
++    notes:
++      'Popular public launch for inshore anglers with direct access to the Tybee Back River.',
++    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/6c/Tybee_Island_Lighthouse_2017.jpg',
++    imageAlt: 'Tybee Island Lighthouse near coastal waterways',
++    officialUrl: 'https://tybeeislandga.gov/',
++    officialSource: 'City of Tybee Island'
++  },
++  {
++    name: 'Butter Bean Beach Boat Ramp',
++    slug: 'butter-bean-beach-boat-ramp',
++    county: 'Chatham County',
++    address: 'E Diamond Causeway, Savannah, GA 31406',
++    lat: 31.9754,
++    lng: -81.0617,
++    features: ['Double ramp', 'Marsh outlook', 'Restrooms', 'Shaded picnic area'],
++    notes:
++      'Quick launch for day trips on the Vernon and Wilmington Rivers with shaded staging.',
++    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/0f/Savannah_River_from_Factors_Walk.jpg',
++    imageAlt: 'Savannah River viewed from the riverfront',
++    officialUrl: 'https://www.savannahga.gov/',
++    officialSource: 'City of Savannah'
++  },
++  {
++    name: 'Richmond Hill City Boat Ramp',
++    slug: 'richmond-hill-city-boat-ramp',
++    county: 'Bryan County',
++    address: '3399 Fort McAllister Rd, Richmond Hill, GA 31324',
++    lat: 31.827,
++    lng: -81.2844,
++    features: ['Covered staging area', 'Fishing pier nearby', 'Plenty of parking', 'Playground close'],
++    notes:
++      'Convenient city-managed launch with family amenities near the Ogeechee River.',
++    imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/86/Ogeechee_River_bridge.jpg',
++    imageAlt: 'Bridge over the Ogeechee River',
++    officialUrl: 'https://www.richmondhillga.gov/',
++    officialSource: 'City of Richmond Hill'
++  }
++];
++
++export const counties = Array.from(new Set(ramps.map((ramp) => ramp.county))).sort();
++export const amenities = Array.from(new Set(ramps.flatMap((ramp) => ramp.features))).sort();
+diff --git a/lib/ramps-utils.ts b/lib/ramps-utils.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..5d6d57fb05788d0c0c1170fb6b9ecc6137d43d31
+--- /dev/null
++++ b/lib/ramps-utils.ts
+@@ -0,0 +1,5 @@
++export const buildGoogleMapsUrl = (lat: number, lng: number) =>
++  `https://maps.google.com/?q=${lat},${lng}`;
++
++export const buildDirectionsUrl = (address: string) =>
++  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`;
+diff --git a/next.config.js b/next.config.js
+index 6d32668bfbf51bc7b656230fdc862acb4c837da0..9904aa6a76cbcf3add4f128e8185465b5a7d503f 100644
+--- a/next.config.js
++++ b/next.config.js
+@@ -1,6 +1,9 @@
+ /** @type {import('next').NextConfig} */
+ const nextConfig = {
+-  reactStrictMode: true
++  reactStrictMode: true,
++  images: {
++    remotePatterns: [{ protocol: 'https', hostname: 'upload.wikimedia.org' }]
++  }
+ };
+ 
+ module.exports = nextConfig;
+diff --git a/tailwind.config.ts b/tailwind.config.ts
+index 62adf1291a784847c93ad443341325362044fba1..2fce8a75c62474e113a26db3328150ed99fb7360 100644
+--- a/tailwind.config.ts
++++ b/tailwind.config.ts
+@@ -1,17 +1,22 @@
+ import type { Config } from 'tailwindcss';
+ 
+ const config: Config = {
+   content: ['./app/**/*.{ts,tsx}', './components/**/*.{ts,tsx}'],
+   theme: {
+     extend: {
+       colors: {
+-        "brand-sand": "#f5f1e8",
++        "brand-sand": "#f4efe4",
+         "brand-forest": "#1f3d2b",
+-        "brand-cedar": "#6b4e2e"
++        "brand-cedar": "#6b4e2e",
++        "brand-lake": "#1b4d6b",
++        "brand-sky": "#dff3ff",
++        "brand-moss": "#4b6a3a",
++        "brand-sun": "#f4c95d",
++        "brand-clay": "#d97c47"
+       }
+     }
+   },
+   plugins: []
+ };
+ 
+ export default config;
+ 
+EOF
+)
